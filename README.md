@@ -1,5 +1,12 @@
 # AI Customer Support Chatbot
 
+**Live demo:** [chatbot-z3rd.onrender.com](https://chatbot-z3rd.onrender.com)
+
+**API docs:** [chatbot-ai-7a34.onrender.com/docs](https://chatbot-ai-7a34.onrender.com/docs)
+
+> Hosted on Render's free plan — the first load after a period of inactivity can take 30–60 seconds to wake up.
+
+
 An AI-powered customer support chatbot built with a **Django REST backend** and a **FastAPI AI microservice**.
 
 Instead of guessing at every message, the chatbot first tries to answer from your FAQ knowledge base using **semantic similarity** (sentence-transformers + cosine similarity). Only when no FAQ is close enough does it fall back to an **OpenAI chat model** for a free-form reply. Every conversation is stored in Django, tagged with the source (`faq`, `ai`, `fallback`, `error`) and a confidence score.
