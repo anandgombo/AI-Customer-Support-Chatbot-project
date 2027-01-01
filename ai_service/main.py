@@ -1,3 +1,4 @@
+import json
 import os
 import logging
 from pathlib import Path
@@ -37,6 +38,18 @@ FAQ_SIMILARITY_THRESHOLD = float(os.getenv("FAQ_SIMILARITY_THRESHOLD", "0.70"))
 faq_cache = []
 
 
+def load_bundled_faqs():
+    path = Path(__file__).resolve().parent / "faqs.json"
+    if not path.exists():
+        return []
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return json.load(handle)
+    except Exception:
+        logger.exception("Could not read bundled faqs.json")
+        return []
+
+
 def refresh_faq_cache():
     global faq_cache
     faq_cache = []
@@ -45,25 +58,25 @@ def refresh_faq_cache():
         response = requests.get(DJANGO_FAQ_API, timeout=10)
         response.raise_for_status()
         faq_data = response.json()
-
-        for faq in faq_data:
-            question = clean_text(faq.get("question", ""))
-            if not question:
-                continue
-
-            embedding = get_embedding(question)
-
-            faq_cache.append({
-                "id": faq["id"],
-                "question": faq["question"],
-                "answer": faq["answer"],
-                "embedding": embedding.tolist() if hasattr(embedding, "tolist") else list(embedding),
-            })
-
-        logger.info("FAQ cache refreshed successfully. Total FAQs: %s", len(faq_cache))
-
     except Exception as exc:
-        logger.exception("Failed to refresh FAQ cache: %s", exc)
+        logger.warning("Django FAQ API unreachable (%s); using bundled faqs.json", exc)
+        faq_data = load_bundled_faqs()
+
+    for index, faq in enumerate(faq_data or [], start=1):
+        question = clean_text(faq.get("question", ""))
+        if not question:
+            continue
+
+        embedding = get_embedding(question)
+
+        faq_cache.append({
+            "id": faq.get("id", index),
+            "question": faq["question"],
+            "answer": faq["answer"],
+            "embedding": embedding.tolist() if hasattr(embedding, "tolist") else list(embedding),
+        })
+
+    logger.info("FAQ cache loaded successfully. Total FAQs: %s", len(faq_cache))
 
 
 @app.on_event("startup")
